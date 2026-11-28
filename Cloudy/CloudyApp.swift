@@ -17,6 +17,11 @@ struct CloudyApp: App {
         .menuBarExtraStyle(.window)
         // Only reachable while the Dock icon is showing, when Cloudy has a menu bar of its own.
         .commands {
+            CommandGroup(after: .appInfo) {
+                if AppUpdater.isAvailable {
+                    Button("Check for Updates…") { AppUpdater.shared.checkForUpdates() }
+                }
+            }
             CommandGroup(replacing: .appSettings) {
                 Button("Settings…") { WindowManager.shared.showSettings() }
                     .keyboardShortcut(",", modifiers: .command)
@@ -28,6 +33,8 @@ struct CloudyApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         DockIcon.apply()
+        // Starts Sparkle's scheduled checks in the direct download build; does nothing in the App Store build.
+        _ = AppUpdater.shared
         // A menu bar app shows nothing on its first launch, so greet the person once.
         if AppModel.shared.shouldShowWelcome() {
             WindowManager.shared.showWelcome()

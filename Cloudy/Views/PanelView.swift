@@ -76,6 +76,9 @@ struct PanelView: View {
             Menu {
                 Button("Settings…") { WindowManager.shared.showSettings() }
                 Button("Add Folder…") { model.chooseLocation() }
+                if AppUpdater.isAvailable {
+                    Button("Check for Updates…") { AppUpdater.shared.checkForUpdates() }
+                }
                 Divider()
                 Button("Quit Cloudy") { NSApp.terminate(nil) }
             } label: {

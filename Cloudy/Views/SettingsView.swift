@@ -10,7 +10,7 @@ struct SettingsView: View {
             ActivitySettings()
                 .tabItem { Label("Activity", systemImage: "clock") }
         }
-        .frame(width: 520, height: 440)
+        .frame(width: 520, height: 500)
         // Keeps the tabs clear of the window's title bar.
         .padding(.top, 14)
     }
@@ -20,6 +20,7 @@ struct GeneralSettings: View {
     @EnvironmentObject private var model: AppModel
     @AppStorage(DockIcon.hiddenKey) private var dockIconHidden = false
     @State private var showRelaunchAlert = false
+    @Bindable private var updater = AppUpdater.shared
 
     var body: some View {
         Form {
@@ -70,6 +71,17 @@ struct GeneralSettings: View {
                 Text("Cloud Only folders")
             } footer: {
                 Text("When you open a file in a Cloud Only folder, macOS downloads it. This is how long Cloudy leaves it on this Mac after you last changed it. Files that haven’t finished uploading are never removed.")
+            }
+
+            if AppUpdater.isAvailable {
+                Section("Updates") {
+                    Toggle("Automatically check for updates", isOn: $updater.automaticallyChecksForUpdates)
+                    HStack {
+                        Spacer()
+                        Button("Check for Updates…") { updater.checkForUpdates() }
+                            .disabled(!updater.canCheckForUpdates)
+                    }
+                }
             }
 
             Section {

@@ -2,7 +2,7 @@
 # Archives the Mac App Store build of Cloudy and uploads it to App Store Connect.
 # Usage: Tools/archive-appstore.sh          (run only when Stephen asks for an upload)
 #
-# Cloudy has one target and it is already sandboxed. xcodebuild on this Mac cannot provision through
+# The "Cloudy App Store" target is the sandboxed build without Sparkle (APPSTORE condition). xcodebuild on this Mac cannot provision through
 # Xcode's signed-in account, so the archive is built unsigned, ad-hoc signed with the entitlements
 # (App Sandbox), and exported with the App Store Connect API key, which handles signing and the upload.
 set -euo pipefail
@@ -14,10 +14,10 @@ mkdir -p build/archives
 rm -rf "$ARCHIVE" build/upload
 
 echo "== archive (sandboxed)"
-xcodebuild -project Cloudy.xcodeproj -scheme Cloudy -configuration Release -destination "generic/platform=macOS" \
+xcodebuild -project Cloudy.xcodeproj -scheme "Cloudy App Store" -configuration Release -destination "generic/platform=macOS" \
   -archivePath "$ARCHIVE" -derivedDataPath build/dd-archive \
   CODE_SIGNING_ALLOWED=NO archive 2>&1 | grep -E "error:|ARCHIVE" | sort -u
-codesign --force -s - --entitlements Config/Cloudy.entitlements "$ARCHIVE/Products/Applications/Cloudy.app"
+codesign --force -s - --entitlements Config/Cloudy-AppStore.entitlements "$ARCHIVE/Products/Applications/Cloudy.app"
 
 echo "== export and upload"
 xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportOptionsPlist Config/ExportOptions.plist \

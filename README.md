@@ -50,8 +50,11 @@ So Cloudy asks for downloads file by file.
 - `Cloudy/Services/FolderWatcher.swift`: FSEvents wrapper.
 - `Cloudy/Views/`: the menu bar panel, welcome screen and settings.
 - `Cloudy/Debug/Snapshot.swift`: debug builds only; renders each screen to a PNG.
-- `Config/Cloudy.entitlements`: App Sandbox, user-selected read/write, app-scoped bookmarks. Nothing else.
-- `Config/Info.plist`: the `cloudy://` scheme and the folder document type; the rest comes from build settings.
+- `Cloudy/Services/AppUpdater.swift`: Sparkle updates in the direct download build; an empty stub in the App Store build.
+- `Config/Info.plist`: the direct download build's Sparkle keys, the `cloudy://` scheme and the folder document type.
+- `Config/AppStore-Info.plist`: the same without Sparkle, for the App Store build.
+- `Config/Cloudy-AppStore.entitlements`: App Sandbox, user-selected read/write, app-scoped bookmarks. Nothing else.
+- `Tools/release.sh`, `Tools/update-appcast.py`, `release-notes/`: the direct download release (see below).
 - `Cloudy/Services/DockIcon.swift`: the Hide Dock icon setting, applied at launch.
 - `AppStore/metadata.md`: the App Store listing text; `AppStore/screenshots/`: the three Mac screenshots.
 - `Tools/archive-appstore.sh`: archives the Release build and uploads it to App Store Connect. Run it only when
@@ -64,15 +67,37 @@ So Cloudy asks for downloads file by file.
 
 ## Building
 
-Open `Cloudy.xcodeproj` in Xcode and run, or:
+There are two targets that share every source file:
+
+- **Cloudy** is the direct download. It is not sandboxed, is signed with Developer ID and notarized, and updates
+  itself with [Sparkle](https://sparkle-project.org) (the only dependency, fetched by Swift Package Manager).
+- **Cloudy App Store** is the Mac App Store build: sandboxed, no Sparkle, compiled with the `APPSTORE` condition.
+
+Open `Cloudy.xcodeproj` in Xcode and run either scheme, or:
 
 ```
 xcodebuild -project Cloudy.xcodeproj -scheme Cloudy -configuration Debug -destination 'platform=macOS' \
-  -derivedDataPath build/DerivedData build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Development"
+  -derivedDataPath build/Direct build CODE_SIGN_IDENTITY="-"
 ```
 
-There is one target and it is sandboxed, so the same build can go to the Mac App Store or be signed with Developer ID
-and notarized for direct download. No third-party dependencies. Requires macOS 15 or later.
+Both behave the same: folders are granted in an Open panel and remembered with a bookmark (security-scoped in the
+sandboxed build). Requires macOS 15 or later.
+
+## Releasing the direct download
+
+```
+Tools/release.sh --notarize --upload
+```
+
+Builds Release, signs it and Sparkle's helpers with Developer ID, notarizes the app and the DMG, and writes
+`dist/Cloudy <version>.dmg`. With `--upload` it also signs the DMG with the EdDSA key in the login keychain (account
+`cloudy`, public half in `Config/Info.plist`), copies it into the beardfm.app site checkout as
+`downloads/Cloudy-<version>.dmg` and `downloads/Cloudy.dmg`, and adds the release to `site/static/cloudy/appcast.xml`
+with `release-notes/<version>.html` as its notes. The release is not live until the site's `scripts/publish.sh`
+command it prints has been run. Bump `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the project first; Sparkle
+compares the build number.
+
+The App Store build goes up separately with `Tools/archive-appstore.sh` and `Tools/appstore.mjs`.
 
 ## Links
 

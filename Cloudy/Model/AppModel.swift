@@ -101,12 +101,6 @@ final class AppModel: ObservableObject {
         }
         restoreLocations()
 
-        // Outside the sandbox there is nothing to grant: start with iCloud Drive straight away.
-        if locations.isEmpty, !CloudFiles.isSandboxed,
-           FileManager.default.fileExists(atPath: CloudFiles.iCloudDrive.path) {
-            addLocation(CloudFiles.iCloudDrive)
-        }
-
         safetyTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { _ in
             Task { @MainActor in AppModel.shared.scheduleEnforce(after: 0) }
         }

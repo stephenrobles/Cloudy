@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- App Store build: the App Store delivers updates, so no Sparkle keys. Everything else is generated from build settings. -->
+	<!-- cloudy://keep?path=…, ://cloud?path=…, ://auto?path=…, ://hide?path=…, ://show?path=…, ://apply,
+	     ://pause, ://resume and ://settings for Shortcuts, launchers and scripts. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>fm.beard.Cloudy</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>cloudy</string>
+			</array>
+		</dict>
+	</array>
+	<!-- Lets a folder be dropped on the app icon to add it, the same as picking it in the panel. -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Folder</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>None</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.folder</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>
