@@ -1,0 +1,103 @@
+# Cloudy
+
+A menu bar utility for macOS that lets you choose, folder by folder, what in iCloud Drive stays on this Mac.
+
+Every folder is in one of three modes:
+
+- **Keep Downloaded**: every file is kept on this Mac. If macOS removes one to save space, Cloudy downloads it again.
+- **Cloud Only**: files live in iCloud. Any local copy is removed once it is safely uploaded. The file still shows in
+  Finder and downloads when you open it; Cloudy removes it again after a delay you choose.
+- **Automatic**: macOS decides, as it does without Cloudy.
+
+A folder without its own setting follows the folder above it, so a Cloud Only folder can hold a Keep Downloaded
+subfolder and the other way round. Cloudy never deletes or moves files. It only changes which ones are downloaded.
+
+A managed folder can be hidden from the menu bar panel (Settings ▸ Folders ▸ Show in menu bar, or right-click it in
+the panel). It is still managed in the background, and its own mode is set from the same row in Settings.
+
+Cloudy shows a Dock icon as well as its menu bar icon; clicking it opens Settings. Settings ▸ General ▸ Hide Dock
+icon turns it off, after a quit and reopen that the app offers to do itself.
+
+## How it works
+
+- Removing a download is `FileManager.evictUbiquitousItem(at:)`; fetching one is `startDownloadingUbiquitousItem(at:)`.
+  Both are public API and both work from inside the App Sandbox on a folder the person has granted.
+- macOS refuses to remove a file that hasn't finished uploading, and Cloudy checks first, so nothing local-only is lost.
+- An FSEvents watcher on the granted folders triggers a pass when files change; a timer runs one every 5 minutes as a
+  fallback. A pass only walks folders that have a Keep Downloaded or Cloud Only setting.
+- Folder access is granted once in an Open panel and kept as a security-scoped bookmark.
+
+`Prototype/` holds the probe that proved this: `Prototype/build.sh` builds it as a plain tool and as a sandboxed app,
+and both run the same create → upload → remove download → download again test. Results from macOS 27.2:
+
+| | Not sandboxed | Sandboxed |
+|---|---|---|
+| Remove a download (file) | works | works |
+| Remove downloads (whole folder in one call) | works | works |
+| Remove before upload finished | refused by macOS | refused by macOS |
+| Download a file | works | works |
+| Download a whole folder in one call | does nothing | does nothing |
+
+So Cloudy asks for downloads file by file.
+
+## Project layout
+
+- `Cloudy/CloudyApp.swift`: app entry (a `MenuBarExtra` window), app delegate, settings and welcome windows.
+- `Cloudy/Model/AppModel.swift`: granted folders, the setting on each folder, scheduling of passes, status text.
+- `Cloudy/Model/FolderNode.swift`, `SyncMode.swift`: the folder tree shown in the panel and the small value types.
+- `Cloudy/Services/Enforcer.swift`: one pass: walks the folders with settings and removes or requests downloads.
+- `Cloudy/Services/CloudFiles.swift`: listing and measuring folders without downloading anything.
+- `Cloudy/Services/FolderWatcher.swift`: FSEvents wrapper.
+- `Cloudy/Views/`: the menu bar panel, welcome screen and settings.
+- `Cloudy/Debug/Snapshot.swift`: debug builds only; renders each screen to a PNG.
+- `Config/Cloudy.entitlements`: App Sandbox, user-selected read/write, app-scoped bookmarks. Nothing else.
+- `Config/Info.plist`: the `cloudy://` scheme and the folder document type; the rest comes from build settings.
+- `Cloudy/Services/DockIcon.swift`: the Hide Dock icon setting, applied at launch.
+- `AppStore/metadata.md`: the App Store listing text; `AppStore/screenshots/`: the three Mac screenshots.
+- `Tools/archive-appstore.sh`: archives the Release build and uploads it to App Store Connect. Run it only when
+  Stephen asks for an upload.
+- `Tools/appstore.mjs`: fills in the listing from `AppStore/metadata.md`, uploads screenshots, attaches the build
+  and submits for review (`node Tools/appstore.mjs status` shows where things stand).
+- `Tools/make-screenshots.swift`: composes the App Store screenshots from captures of the app.
+- `Tools/make-icon.swift`: renders the app icon PNGs into the asset catalog. It holds several designs; the app uses
+  `split-a` (`swift Tools/make-icon.swift Cloudy/Assets.xcassets/AppIcon.appiconset split-a`).
+
+## Building
+
+Open `Cloudy.xcodeproj` in Xcode and run, or:
+
+```
+xcodebuild -project Cloudy.xcodeproj -scheme Cloudy -configuration Debug -destination 'platform=macOS' \
+  -derivedDataPath build/DerivedData build CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Development"
+```
+
+There is one target and it is sandboxed, so the same build can go to the Mac App Store or be signed with Developer ID
+and notarized for direct download. No third-party dependencies. Requires macOS 15 or later.
+
+## Links
+
+Cloudy answers these, for Shortcuts, launchers and scripts. Paths must be inside a folder Cloudy manages.
+
+- `cloudy://keep?path=…`, `cloudy://cloud?path=…`, `cloudy://auto?path=…` set a folder's mode.
+- `cloudy://hide?path=…`, `cloudy://show?path=…` take a managed folder out of the menu bar panel or put it back.
+- `cloudy://apply` checks every folder now and removes downloads that are waiting.
+- `cloudy://pause`, `cloudy://resume`, `cloudy://settings`.
+
+Debug builds also answer `cloudy://demo` (sample folders, captured at four times the size for the App Store
+screenshots; nothing on disk is read or changed), `cloudy://relaunch`, `cloudy://snapshot` (PNG of each screen, and of the real Settings window, into the first
+managed folder; use a test folder, not your own) and `cloudy://reset`
+(forget every folder and setting, then quit).
+
+## Known limits
+
+- A sandboxed app that is handed `~/Documents` by path (dropped on the icon, `open -a`) is given its own private
+  Documents folder, not the real one. Cloudy refuses that and asks for the folder to be picked with Add Folder, which
+  returns the real one.
+- Finder's own "Keep Downloaded" pin has no public API. Cloudy keeps folders downloaded by downloading again whatever
+  goes missing, which has the same effect but does not show Finder's pin badge.
+- Folders that apps keep in iCloud Drive (Pages, Shortcuts and so on) live outside `com~apple~CloudDocs`. They can be
+  added one by one with Add Folder.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
