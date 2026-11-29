@@ -78,7 +78,7 @@ icloud,drive,storage,download,offline,sync,folders,disk space,free up,optimize,m
 ## App Review Information
 
 - **Sign-in required:** No
-- **Contact:** Stephen Robles
+- **Contact:** Stephen Robles (the email is passed to `Tools/appstore.mjs` as `ASC_EMAIL`, not kept here)
 - **Notes:**
   Cloudy is a menu bar utility that also shows a Dock icon (it can be hidden in Settings). It needs a Mac
   signed in to iCloud with iCloud Drive turned on. On first launch a welcome window appears: click
