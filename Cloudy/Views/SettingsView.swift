@@ -1,18 +1,36 @@
 import SwiftUI
 
 struct SettingsView: View {
+    private enum Pane: String, CaseIterable, Identifiable {
+        case general = "General", folders = "Folders", activity = "Activity"
+        var id: String { rawValue }
+    }
+
+    @State private var pane = Pane.general
+
+    // A segmented control over the pane, not a TabView: a TabView draws its panes inside a box, which
+    // left a band of window background showing between the title bar and the box.
     var body: some View {
-        TabView {
-            GeneralSettings()
-                .tabItem { Label("General", systemImage: "gearshape") }
-            FolderSettings()
-                .tabItem { Label("Folders", systemImage: "folder") }
-            ActivitySettings()
-                .tabItem { Label("Activity", systemImage: "clock") }
+        VStack(spacing: 0) {
+            Picker("Settings", selection: $pane) {
+                ForEach(Pane.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .padding(.top, 14)
+            .padding(.bottom, 2)
+
+            Group {
+                switch pane {
+                case .general: GeneralSettings()
+                case .folders: FolderSettings()
+                case .activity: ActivitySettings()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(width: 520, height: 500)
-        // Keeps the tabs clear of the window's title bar.
-        .padding(.top, 14)
     }
 }
 

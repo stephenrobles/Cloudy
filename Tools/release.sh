@@ -35,10 +35,11 @@ DIST="$ROOT/dist"
 rm -rf "$BUILD"
 mkdir -p "$BUILD" "$DIST"
 
-# A generic destination builds for Apple silicon and Intel; 1.0 was built for this Mac only and is arm64.
+# Built for this Mac's processor, so the download is Apple silicon only (the page says so). For a universal
+# build, change the destination to 'generic/platform=macOS'.
 echo "▶ Building Release…"
 xcodebuild -project "Cloudy.xcodeproj" -scheme "Cloudy" -configuration Release \
-  -destination 'generic/platform=macOS' -derivedDataPath "$BUILD/DerivedData" build \
+  -destination 'platform=macOS' -derivedDataPath "$BUILD/DerivedData" build \
   CODE_SIGN_IDENTITY="-" CODE_SIGNING_ALLOWED=YES 2>&1 | grep -E "error:|BUILD" || true
 
 APP="$BUILD/DerivedData/Build/Products/Release/Cloudy.app"

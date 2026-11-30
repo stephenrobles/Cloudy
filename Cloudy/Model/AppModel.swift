@@ -79,6 +79,8 @@ final class AppModel: ObservableObject {
     private var statsTimer: Task<Void, Never>?
     private var measureTasks: [String: Task<Void, Never>] = [:]
     private var panelVisible = false
+    /// The folder picker while it is on screen.
+    private var folderPanel: NSOpenPanel?
     /// Debug builds can fill the app with sample folders for screenshots; nothing is read or changed then.
     private var isDemo = false
 
@@ -151,7 +153,12 @@ final class AppModel: ObservableObject {
 
     /// Shows the folder picker. The first time it opens on iCloud Drive, ready to be granted.
     func chooseLocation() {
-        NSApp.activate(ignoringOtherApps: true)
+        // Already open: bring it forward instead of stacking a second one.
+        if let folderPanel {
+            NSApp.activate(ignoringOtherApps: true)
+            folderPanel.makeKeyAndOrderFront(nil)
+            return
+        }
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
@@ -164,8 +171,21 @@ final class AppModel: ObservableObject {
         } else {
             panel.message = "Choose another folder stored in iCloud, such as Desktop or Documents."
         }
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        addLocation(url)
+        folderPanel = panel
+        // Shown as an ordinary window once the click that asked for it has finished. Run as a modal
+        // session from inside the button's action (with the menu bar panel still up), the picker could
+        // be used but its sidebar couldn't be dragged wider.
+        DispatchQueue.main.async { [weak self] in
+            NSApp.activate(ignoringOtherApps: true)
+            panel.begin { response in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.folderPanel = nil
+                    guard response == .OK, let url = panel.url else { return }
+                    self.addLocation(url)
+                }
+            }
+        }
     }
 
     func addLocation(_ picked: URL) {
@@ -579,6 +599,10 @@ final class AppModel: ObservableObject {
         if command == "demo", let folder = roots.first?.url {
             loadDemo()
             Snapshot.write(into: folder, scale: 4)
+            return
+        }
+        if command == "choose" {
+            chooseLocation()
             return
         }
         if command == "relaunch" {

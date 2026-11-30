@@ -1,6 +1,6 @@
 # Cloudy — App Store listing
 
-Everything entered in App Store Connect for 1.0, kept here as the source of truth. Uploaded by
+Everything entered in App Store Connect for the first release, kept here as the source of truth. Uploaded by
 `Tools/appstore.mjs` (metadata, screenshots, build attachment, submission).
 
 ## App Information
@@ -22,9 +22,9 @@ Everything entered in App Store Connect for 1.0, kept here as the source of trut
 - **App Compliance (China mainland):** Security Assessment: No. AI Generated or Synthetic Content: No. Both are
   answered on the App Compliance page (no API) and a new app cannot be submitted until they are.
 - **Apple ID:** 6840383578 (https://apps.apple.com/app/id6840383578 once released)
-- **Status:** 1.0 (build 1) submitted for review on 2026-11-28
+- **Status:** 1.0 (build 1) was submitted on 2026-11-28 and withdrawn on 2026-11-30 before review; 1.0.1 (build 2) replaced it
 
-## Version Information (1.0)
+## Version Information (1.0.1, the first release)
 
 **Promotional text (170):**
 Choose, folder by folder, which iCloud Drive files stay downloaded on your Mac and which live in iCloud only. Free up space without deleting or moving a single file.
